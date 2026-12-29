@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Visit &amp; TA Dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f3f6f4;color:#1d2b24}
+header{background:#14532d;color:#fff;padding:16px;font-size:20px;font-weight:bold}
+main{max-width:850px;margin:auto;padding:16px}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav button{flex:1 1 140px;padding:16px 8px;background:#fff;border:2px solid #14532d;border-radius:8px;color:#14532d;font-weight:bold;cursor:pointer}
+nav button.on{background:#14532d;color:#fff}
+section{display:none;background:#fff;padding:16px;border-radius:8px;margin-top:16px}section.on{display:block}
+label{display:block;margin:12px 0 4px;font-weight:bold}
+input,select,textarea{width:100%;padding:10px;border:1px solid #999;border-radius:6px;font:inherit}
+.act{margin-top:16px;padding:12px 24px;background:#14532d;color:#fff;border:0;border-radius:6px;font-weight:bold;cursor:pointer}
+.hide{display:none}
+#sug div{padding:10px;border:1px solid #ddd;cursor:pointer}#sug div:hover{background:#e6f0ea}
+.chip{display:inline-block;background:#e6f0ea;padding:6px 10px;margin:4px 4px 0 0;border-radius:14px;cursor:pointer}
+#plan{font-family:"Times New Roman",serif;overflow-x:auto}#plan h3{text-align:center;text-transform:uppercase;font-size:16px}
+table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6px;text-align:left;vertical-align:top}
+.sign{margin:60px 0 0 auto;width:max-content;text-align:center;font-weight:bold}
+.bill{font-family:Arial,sans-serif;page:bill;overflow-x:auto}.bill table{font-size:10px}.bill th,.bill td{padding:3px;text-align:center}
+.bill .hd{display:flex;justify-content:space-between;font-size:12px;margin:6px 0}.bill h3{margin:4px 0;font-size:15px}
+.bill [contenteditable]{display:inline-block;min-width:80px;border-bottom:1px solid #000}
+.pg2{break-before:page;margin-top:24px}.bill .t2{max-width:640px;margin:auto;font-size:13px}.bill .t2 td{text-align:left}.bill .t2 td.r{text-align:right}
+.bill .ta{table-layout:fixed;width:100%;font-size:7.5px;border:2px solid #000}.ta th{font-size:6.5px;padding:1px;font-weight:bold;overflow:hidden;word-break:break-word}.ta td{white-space:nowrap;padding:2px 1px}.ta td.w{white-space:normal}
+.top{font-size:9px}.top td{border:0;text-align:left;vertical-align:top;padding:2px 4px}.top{border:2px solid #000;border-bottom:0;margin-top:6px}
+.ttl{text-align:center;font-size:11px}.ln{display:inline-block;border-bottom:1px solid #000;min-width:90px;height:11px}
+.p2{display:grid;grid-template-columns:1fr 1fr;gap:28px;font-size:10px;line-height:1.5}.p2 p{margin:6px 0}.bill .p2 table{width:100%;font-size:10px}.p2 td,.p2 th{border:1px solid #000;font-size:10px;text-align:left}.p2 td.r{text-align:right}
+@page bill{size:A4 landscape;margin:8mm}
+@media print{header,nav,.no-print{display:none}body{background:#fff}main,section{padding:0;max-width:none}}
+</style></head><body>
+<div id="login" style="max-width:340px;margin:60px auto;background:#fff;padding:20px;border-radius:8px">
+  <h2 style="margin-top:0;color:#14532d">Visit &amp; TA Dashboard</h2>
+  <label>Username</label><input id="lu" autocomplete="username" autocapitalize="none">
+  <label>Password</label><input id="lp" type="password" autocomplete="current-password">
+  <button class="act" id="lbtn">Login</button> <div id="lmsg" style="color:#b00020;margin-top:10px"></div>
+</div>
+<div id="app" class="hide"><header>Visit &amp; TA Dashboard <button id="logout" style="float:right;padding:4px 10px">Logout</button><span id="who" style="float:right;font-size:13px;margin:4px 10px"></span></header>
+<main>
+<nav></nav>
+
+<section id="s0">
+  <label>Date</label><input type="date" id="date">
+  <label>Time of Departure</label><select id="dep" class="time"></select>
+  <label>Visit Type</label><select id="type"><option value="">Select</option><option>Local</option><option>Inter District</option></select>
+  <div id="placeBox" class="hide">
+    <label id="placeLabel"></label><input id="q" autocomplete="off"><div id="sug"></div><div id="chips"></div>
+  </div>
+  <div id="interBox" class="hide"><label>Places Visited</label><input id="pv"></div>
+  <label>Travelled By</label><select id="by"><option value="">Select</option><option>Govt. Vehicle</option><option>Public Transport</option></select>
+  <div id="numBox" class="hide"><label id="numLabel"></label><input id="number" inputmode="decimal"></div>
+  <div id="polBox" class="hide"><label>POL Purchase (in liters)</label><input id="pol" inputmode="decimal"></div>
+  <label>Time of Arrival</label><select id="arr" class="time"></select>
+  <div id="retBox" class="hide">
+    <label>Date of Return</label><input type="date" id="rdate">
+    <label>Time of Departure (return)</label><select id="rdep" class="time"></select>
+    <label>Date of Arrival</label><input type="date" id="adate">
+    <label>Time of Arrival</label><select id="aarr" class="time"></select>
+    <label>No. of Night Stays Claimed</label><input id="nights" inputmode="numeric">
+  </div>
+  <label>Purpose of Visit</label><textarea id="purpose" rows="4"></textarea>
+  <button class="act" id="save">Save Visit</button> <button class="act hide" id="cancel" style="background:#666">Cancel Edit</button> <span id="msg"></span>
+</section>
+
+<section id="s1">
+  <div class="no-print">
+    <label>Select Month</label><select id="month"></select>
+    <label>Year</label><select id="year"></select>
+    <button class="act" onclick="print()">Print / Save PDF</button>
+  </div>
+  <div id="plan"></div>
+</section>
+
+<section id="s2">
+  <div class="no-print">
+    <label>Select Month</label><select id="bmonth"></select>
+    <label>Year</label><select id="byear"></select>
+    <button class="act" onclick="print()">Print / Save PDF</button>
+  </div>
+  <div id="bill" class="bill"></div>
+</section>
+<section id="s3">TA Bill Driver: coming soon.</section>
+<section id="s4">
+  <div class="no-print">
+    <label>Select Month</label><select id="lmonth"></select>
+    <label>Year</label><select id="lyear"></select>
+    <button class="act" onclick="print()">Print / Save PDF</button>
+  </div>
+  <div id="log" class="bill"></div>
+</section>
+</main></div>
+
+<script>
+const API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+let token = sessionStorage.getItem('tok') || '';
+function call(fn, args) {
+  return fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args, token }) }).then(r => r.json()).then(j => {
+    if (j.error) { if (j.auth) showLogin(); throw new Error(j.error); }
+    return j.data;
+  });
+}
+function runner(ok, bad) {
+  return new Proxy({}, { get: (_, k) => k === 'withSuccessHandler' ? f => runner(f, bad)
+    : k === 'withFailureHandler' ? f => runner(ok, f)
+    : (...a) => call(k, a).then(d => ok && ok(d), e => bad ? bad(e) : console.error(e)) });
+}
+const google = { script: { run: runner() } };
+function showLogin() { token = ''; sessionStorage.removeItem('tok'); $('app').classList.add('hide'); $('login').classList.remove('hide'); }
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $ = id => document.getElementById(id);
+const TABS = ['Daily Visit Update','Actual Tour Plan','TA Bill Officer','TA Bill Driver','Log Book'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+let lists = {schools:[], cities:[], me:{}, rates:{}}, places = [];
+const now = new Date(), pad = n => String(n).padStart(2,'0');
+const today = now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+
+TABS.forEach((t,i) => {
+  const b = document.createElement('button'); b.textContent = t;
+  b.onclick = () => {
+    document.querySelectorAll('nav button, section').forEach(e => e.classList.remove('on'));
+    b.classList.add('on'); $('s'+i).classList.add('on');
+    if (i === 1) loadPlan();
+    if (i === 2) loadBill();
+    if (i === 4) loadLog();
+  };
+  document.querySelector('nav').appendChild(b);
+});
+
+document.querySelectorAll('.time').forEach(s => {
+  s.add(new Option('Select',''));
+  for (let m = 0; m < 1440; m += 15) {
+    const h = Math.floor(m/60);
+    s.add(new Option(pad(h%12 || 12)+':'+pad(m%60)+(h < 12 ? ' AM' : ' PM')));
+  }
+});
+$('date').value = $('date').max = today;
+MONTHS.forEach((m,i) => $('month').add(new Option(m, pad(i+1))));
+for (let y = now.getFullYear(); y >= now.getFullYear()-3; y--) $('year').add(new Option(y));
+$('month').value = pad(now.getMonth()+1);
+$('month').onchange = $('year').onchange = loadPlan;
+MONTHS.forEach((m,i) => $('bmonth').add(new Option(m, pad(i+1))));
+for (let y = now.getFullYear(); y >= now.getFullYear()-3; y--) $('byear').add(new Option(y));
+$('bmonth').value = pad(now.getMonth()+1);
+$('bmonth').onchange = $('byear').onchange = () => loadBill();
+MONTHS.forEach((m,i) => $('lmonth').add(new Option(m, pad(i+1))));
+for (let y = now.getFullYear(); y >= now.getFullYear()-3; y--) $('lyear').add(new Option(y));
+$('lmonth').value = pad(now.getMonth()+1);
+$('lmonth').onchange = $('lyear').onchange = () => loadLog();
+
+function chips() {
+  $('chips').innerHTML = '';
+  places.forEach((p,i) => {
+    const c = document.createElement('span'); c.className = 'chip'; c.textContent = p+' ✕';
+    c.onclick = () => { places.splice(i,1); chips(); };
+    $('chips').appendChild(c);
+  });
+}
+$('type').onchange = () => {
+  places = []; chips(); $('q').value = ''; $('sug').innerHTML = '';
+  const local = $('type').value === 'Local';
+  $('placeBox').classList.toggle('hide', !$('type').value);
+  const inter = $('type').value === 'Inter District';
+  $('interBox').classList.toggle('hide', !inter); $('retBox').classList.toggle('hide', !inter);
+  ['pv','rdate','rdep','adate','aarr','nights'].forEach(k => $(k).value = '');
+  $('placeLabel').textContent = local ? 'School Name(s) (pick from list, or type a new name and press Enter)' : 'City (one only; pick from list or type any city and press Enter)';
+};
+function addPlace(n) {
+  n = n.trim(); if (!n) return;
+  places = $('type').value === 'Local' ? (places.includes(n) ? places : places.concat(n)) : [n];
+  chips(); $('q').value = ''; $('sug').innerHTML = '';
+}
+$('q').oninput = () => {
+  const local = $('type').value === 'Local', raw = $('q').value.trim(), q = raw.toLowerCase();
+  $('sug').innerHTML = '';
+  if (!q) return;
+  (local ? lists.schools : lists.cities).filter(n => n.toLowerCase().includes(q) && !places.includes(n))
+    .slice(0,10).forEach(n => {
+      const d = document.createElement('div'); d.textContent = n; d.onclick = () => addPlace(n);
+      $('sug').appendChild(d);
+    });
+  const d = document.createElement('div'); d.textContent = (local ? 'Add new school: "' : 'Use city: "') + raw + '"'; d.style.fontWeight = 'bold';
+  d.onclick = () => addPlace(raw); $('sug').appendChild(d);
+};
+$('q').onkeydown = e => { if (e.key === 'Enter' && $('type').value) { e.preventDefault(); addPlace($('q').value); } };
+$('by').onchange = () => {
+  $('number').value = ''; $('pol').value = '';
+  $('polBox').classList.toggle('hide', $('by').value !== 'Govt. Vehicle');
+  $('numBox').classList.toggle('hide', !$('by').value);
+  $('numLabel').textContent = $('by').value === 'Govt. Vehicle' ? 'Vehicle Meter Reading (on return)' : 'Total Distance Travelled (KM)';
+};
+$('number').oninput = $('pol').oninput = e => e.target.value = e.target.value.replace(/[^\d.]/g,'');
+$('nights').oninput = e => e.target.value = e.target.value.replace(/\D/g,'');
+
+let editRow = null;
+function endEdit() {
+  ['dep','type','by','arr','purpose'].forEach(k => $(k).value = '');
+  $('type').onchange(); $('by').onchange();
+  editRow = null; $('save').textContent = 'Save Visit'; $('cancel').classList.add('hide');
+}
+$('cancel').onclick = () => { $('date').value = today; endEdit(); $('msg').textContent = ''; };
+function startEdit(row) {
+  document.querySelector('nav button').click();
+  $('msg').textContent = 'Loading entry...';
+  google.script.run.withFailureHandler(fail).withSuccessHandler(v => {
+    $('date').max = v.date > today ? v.date : today;
+    $('date').value = v.date; $('dep').value = v.dep; $('type').value = v.type; $('type').onchange();
+    places = v.places; chips(); $('pv').value = v.pv;
+    $('by').value = v.by; $('by').onchange(); $('number').value = v.number; $('pol').value = v.pol;
+    $('arr').value = v.arr; $('purpose').value = v.purpose;
+    ['rdate','rdep','adate','aarr','nights'].forEach(k => $(k).value = v[k]);
+    editRow = v.row; $('save').textContent = 'Update Visit'; $('cancel').classList.remove('hide');
+    $('msg').textContent = 'Editing a saved visit';
+  }).getVisit(row);
+}
+const fail = e => { $('msg').textContent = e.message; $('save').disabled = false; };
+$('save').onclick = () => {
+  const v = {places, row: editRow};
+  ['date','dep','type','by','number','pol','arr','purpose','pv','rdate','rdep','adate','aarr','nights'].forEach(k => v[k] = $(k).value);
+  $('save').disabled = true; $('msg').textContent = 'Saving...';
+  google.script.run.withFailureHandler(fail).withSuccessHandler(m => {
+    if (editRow) $('date').value = today;
+    endEdit();
+    $('msg').textContent = m; $('save').disabled = false;
+  }).saveVisit(v);
+};
+
+function loadPlan() {
+  const key = $('year').value+'-'+$('month').value, box = $('plan');
+  box.textContent = 'Loading...';
+  google.script.run.withFailureHandler(e => box.textContent = e.message).withSuccessHandler(data => {
+    if (key !== $('year').value+'-'+$('month').value) return;
+    if (!data.length) return box.textContent = 'No visits saved for this month.';
+    box.innerHTML = '<h3></h3><table><thead><tr><th>Sr. No.</th><th>Date</th><th>Visited Places</th><th>Purpose of Visit</th><th class="no-print"></th></tr></thead><tbody></tbody></table><div class="sign" id="psign"></div>';
+    $('psign').textContent = lists.me.sign;
+    box.querySelector('h3').textContent = 'Actual Tour Plan for the month of '+MONTHS[$('month').value-1]+' '+$('year').value+' in favor of '+lists.me.name+' '+lists.me.sign;
+    data.forEach((r,i) => {
+      const tr = box.querySelector('tbody').insertRow();
+      [i+1, r.date, r.places, r.purpose].forEach(x => tr.insertCell().textContent = x);
+      const td = tr.insertCell(); td.className = 'no-print';
+      const b = document.createElement('button'); b.textContent = 'Edit'; b.onclick = () => startEdit(r.row);
+      td.appendChild(b);
+      const d = document.createElement('button'); d.textContent = 'Delete'; d.style.marginLeft = '6px';
+      d.onclick = () => {
+        if (d.textContent === 'Delete') { d.textContent = 'Click again to delete'; d.style.color = 'red'; setTimeout(() => { d.textContent = 'Delete'; d.style.color = ''; }, 4000); return; }
+        d.disabled = true;
+        google.script.run.withFailureHandler(e => { d.textContent = e.message; }).withSuccessHandler(loadPlan).deleteVisit(r.row);
+      };
+      td.appendChild(d);
+    });
+  }).getTourPlan(key);
+}
+
+const dmy = d => d.split('-').reverse().join('-');
+const dayNum = d => Date.parse(d+'T00:00:00Z')/864e5;
+const addDays = (d,n) => new Date((dayNum(d)+n)*864e5).toISOString().slice(0,10);
+const isSpecial = v => lists.cities.some(c => c.toLowerCase() === String(v.places).trim().toLowerCase());
+const daysOf = v => Math.max(1, dayNum(v.rdate) - dayNum(v.date));
+function billRows(v) {
+  const kind = 'Travelled by '+v.by, pt = v.by === 'Public Transport';
+  const mk = (a,b,c,d,e,f,k) => [a,dmy(b),c,d,dmy(e),f,k,'','','','','','','','','','',''];
+  if (v.type === 'Local') {
+    const r = mk('Layyah',v.date,v.dep,v.places,v.date,v.arr,kind);
+    r[10] = pt ? v.dist : ''; r[13] = '1/2'; r[16] = v.purpose;
+    return [r];
+  }
+  const r1 = mk('Layyah',v.date,v.dep,v.places,v.date,v.arr,kind),
+        r2 = mk(v.places,addDays(v.date,1),'08:00 AM',v.pv,v.rdate,'04:00 PM',''),
+        r3 = mk(v.places,v.rdate,v.rdep,'Layyah',v.adate,v.aarr,kind);
+  r1[10] = r3[10] = pt ? v.dist : '';
+  r2[13] = daysOf(v) + (isSpecial(v) ? ' S' : ' O');
+  r1[16] = v.purpose; r1.span = 3; r2.skip = r3.skip = true;
+  return [r1,r2,r3];
+}
+const ONES = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],
+  TENS = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+const w99 = n => n < 20 ? ONES[n] : TENS[Math.floor(n/10)] + (n%10 ? ' '+ONES[n%10] : '');
+const w999 = n => (n >= 100 ? ONES[Math.floor(n/100)]+' Hundred'+(n%100 ? ' ' : '') : '') + w99(n%100);
+function words(n) {
+  if (!n) return 'Zero';
+  const p = [];
+  [[1e7,'Crore'],[1e5,'Lakh'],[1e3,'Thousand']].forEach(([d,t]) => { const q = Math.floor(n/d); if (q) { p.push(w999(q)+' '+t); n %= d; } });
+  if (n) p.push(w999(n));
+  return p.join(' ');
+}
+const money = p => (p/100).toLocaleString('en-US', {minimumFractionDigits: p%100 ? 2 : 0});
+function page2(data) {
+  const inter = data.filter(v => v.type === 'Inter District'), ord = lists.rates.ordinary, sp = lists.rates.special;
+  const spec = inter.filter(isSpecial), oth = inter.filter(v => !isSpecial(v));
+  const dsum = a => a.reduce((s,v) => s + daysOf(v), 0), nsum = a => a.reduce((s,v) => s + (parseInt(v.nights) || 0), 0);
+  const S = dsum(spec), O = dsum(oth), half = data.length - inter.length, nS = nsum(spec), nO = nsum(oth),
+        km = data.filter(v => v.by === 'Public Transport').reduce((a,v) => a + Math.floor(parseFloat(v.dist) || 0) * (v.type === 'Inter District' ? 2 : 1), 0);
+  const f = n => n.toLocaleString('en-US');
+  const rows = [
+    ['No. of days claimed as special daily: '+S+' S &times; '+f(sp), S*sp*100],
+    ['No. of days claimed as ordinary daily: '+O+' O &times; '+f(ord), O*ord*100, !O],
+    ['No. of entries "1/2": '+half+' &times; '+f(ord/2), Math.round(half*ord*50)],
+    ['No. of nights claimed for stay: '+nS+' &times; 2 &times; '+f(sp), nS*2*sp*100],
+    ['No. of nights claimed for stay (ordinary rate): '+nO+' &times; 2 &times; '+f(ord), nO*2*ord*100, !nO],
+    ['Distance travelled by Public Transport: '+km+' km &times; 3.75', km*375]
+  ].filter(r => !r[2]);
+  const tot = rows.reduce((a,r) => a + r[1], 0), rs = Math.floor(tot/100), ps = tot % 100;
+  const ln = w => '<span class="ln" style="min-width:'+(w||90)+'px"></span>';
+  const notes = ['Journeys of different kinds and journeys and halts should not be entered on the same line.',
+    'Permanent travelling, conveyance and horse allowance should be drawn alongwith the pay of the government servant and not in travelling allowance bills.',
+    'Fractions of a kilometer in the total of a bill for any one journey should not be claimed.',
+    'When the first item of a travelling allowance bill is a halt, the date of commencement of this halt should be stated in the "Remarks" Column.',
+    'A certificate of attendance given by the Court of authority should be attached to the bill, if travelling allowance is drawn under Supplementary Rule 154. (In case of journey by air, original ticket should be attached).',
+    'Journey performed beyond Pakistan should be indicated separately, and the distance travelled should be stated in each case.',
+    "A travelling allowance bill may, if desired, be enfaced for payment to a Banker or Agent and submitted for collection through such Banker or Agent, this will obviate the necessity of the Government servant's attendance in person or by messenger, as payment may then be made direct to the Banker or Agent."];
+  const d = document.createElement('div'); d.className = 'pg2 p2';
+  d.innerHTML = '<div><div style="margin-bottom:8px"><b>DDO Code:</b> '+esc(lists.me.ddo)+' &nbsp; <b>Personal #:</b> '+esc(lists.me.personal)+' &nbsp; <b>Vendor #:</b> '+esc(lists.me.vendor)+'</div><div style="text-align:center">FORM TR 20 (contd.)</div>'
+    + '<p><b>Accommodation charges</b></p><table>' + rows.map(r => '<tr><td>'+r[0]+'</td><td class="r" style="width:80px">'+money(r[1])+'</td></tr>').join('') + '</table>'
+    + '<p>Travelling expense</p><p>Conveyance charges @ Rs:5/= per Km</p>'
+    + '<p>Days for which S.D.A. is claimed @ '+ln(40)+' days<br>Days for which O.D.A. is claimed @ '+ln(40)+' days</p>'
+    + '<p><b>Total: Rs. '+money(tot)+'</b><br>Rupees '+words(rs)+(ps ? ' and '+words(ps)+' Paisa' : '')+' Only</p>'
+    + '<p>Distance covered:- '+ln(80)+'</p>'
+    + '<p>Deduct:-<br>&nbsp;&nbsp;<b>i) Permanent Travelling Allowance for '+ln(60)+' days.</b> (Supplementary Rules 67 &amp; 68) &nbsp; Appropriation for '+ln(60)+'<br>&nbsp;&nbsp;<b>ii) T.A. Advance:</b> '+ln(60)+' &nbsp; Expenditure including this bill '+ln(60)+'</p>'
+    + '<p><b>Net Claim</b> '+ln(80)+' &nbsp; Balance '+ln(80)+'</p>'
+    + '<p>Passed for Rs. '+ln(70)+' (Rupees '+ln(180)+'</p><p>Date: '+ln(100)+' <span style="float:right"><b>Controlling Officer</b></span></p>'
+    + '<p style="text-align:center;margin-top:14px"><b>CERTIFICATE</b></p><p>Certified that I was not on casual leave on any day, for which daily allowance has been claimed.</p>'
+    + '<p style="text-align:right;margin-top:34px"><b>Signature of the Officer who travelled</b></p></div>'
+    + '<div><div style="text-align:center">TRAVELLING ALLOWANCE BILL GOVERNMENT SERVANTS OF BPS-16 AND ABOVE</div>'
+    + notes.map((n,i) => '<p>'+(i+1)+'. '+n+'</p>').join('')
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px"><div>CLASSIFICATION.</div><div>FOR USE IN AUDIT/TREASURY OFFICE.</div>'
+    + '<div>Major Function. '+ln(70)+'<br>Minor Function. '+ln(70)+'<br>Detailed Function. '+ln(70)+'<br>Pay Rs. '+ln(90)+'<br>(Rupees. '+ln(100)+'</div>'
+    + '<div>Admitted for Rs. '+ln(90)+'<br>Objected to Rs. '+ln(90)+'<br>Reason of objection '+ln(80)+'</div>'
+    + '<div style="margin-top:20px">Assistant Accountant General<br><br>Assistant Accounts Officer<br>District Account/Treasury Officer</div>'
+    + '<div style="margin-top:20px">Assistant Accountant General<br>Auditor/Superintendent<br>Assistant Accounts Officer<br>District Account/Treasury Officer</div></div></div>';
+  return d;
+}
+function loadLog() {
+  const key = $('lyear').value+'-'+$('lmonth').value, box = $('log');
+  box.textContent = 'Loading...';
+  google.script.run.withFailureHandler(e => box.textContent = e.message).withSuccessHandler(data => {
+    if (key !== $('lyear').value+'-'+$('lmonth').value) return;
+    if (!data.length) return box.textContent = 'No Govt. Vehicle visits saved for this month.';
+    const th = (t,c,r) => '<th'+(c?' colspan='+c:'')+(r?' rowspan='+r:'')+'>'+t+'</th>';
+    box.innerHTML = '<div style="text-align:center"><h3></h3></div><table><thead><tr>'+th('Date',0,2)+th('Time',2)+th('Detail of Journey',0,2)+th('Meter Reading',3)+th('Previous POL',0,2)+th('Purchase POL',0,2)+th('Total POL',0,2)+th('Used POL',0,2)+th('Balance',0,2)+th('Signature',0,2)+'</tr><tr>'
+      + ['From','To','From','KM Covered','To'].map(t => th(t)).join('')+'</tr></thead><tbody></tbody></table>';
+    box.querySelector('h3').textContent = 'LOG BOOK VEHICLE NO. '+(lists.me.vehicle || '')+'   |   Month: '+MONTHS[$('lmonth').value-1]+' '+$('lyear').value;
+    const tb = box.querySelector('tbody'), f = x => x === null ? '' : x;
+    let km = 0, pur = 0, used = 0;
+    data.forEach(r => {
+      km += r.km || 0; pur += r.pur; used += r.used;
+      const tr = tb.insertRow();
+      [r.date, r.from, r.to, r.detail, f(r.mFrom), f(r.km), f(r.mTo), r.prev, r.pur || '', r.total, r.used, r.bal, ''].forEach((x,i) => {
+        const td = tr.insertCell(); td.textContent = x;
+        if (i === 11 && r.bal < 0 || i === 5 && r.km !== null && r.km < 0) td.style.color = 'red';
+      });
+    });
+    const tr = tb.insertRow(); tr.style.fontWeight = 'bold';
+    const t = tr.insertCell(); t.colSpan = 5; t.textContent = 'MONTHLY TOTAL';
+    [Math.round(km*10)/10, '', '', Math.round(pur*100)/100, '', Math.round(used*100)/100, '', ''].forEach(x => tr.insertCell().textContent = x);
+    const r2 = x => Math.round(x*100)/100, last = data[data.length-1];
+    const sum = document.createElement('table'); sum.className = 't2'; sum.style.marginTop = '24px';
+    sum.innerHTML = '<tr><th colspan="2">MONTHLY SUMMARY &mdash; '+MONTHS[$('lmonth').value-1].toUpperCase()+' '+$('lyear').value+'</th></tr>'
+      + [['Total No. of visits', data.length], ['Total distance travelled (KM)', Math.round(km*10)/10], ['Previous POL (liters)', data[0].prev],
+         ['POL purchased (liters)', r2(pur)], ['POL consumed (liters)', r2(used)], ['POL balance (liters)', last.bal]]
+        .map(r => '<tr><td>'+r[0]+'</td><td class="r"><b>'+r[1]+'</b></td></tr>').join('');
+    box.appendChild(sum);
+  }).getLogBook(key);
+}
+function loadBill() {
+  const key = $('byear').value+'-'+$('bmonth').value, box = $('bill');
+  box.textContent = 'Loading...';
+  google.script.run.withFailureHandler(e => box.textContent = e.message).withSuccessHandler(data => {
+    if (key !== $('byear').value+'-'+$('bmonth').value) return;
+    if (!data.length) return box.textContent = 'No visits saved for this month.';
+    const th = (t,c,r) => '<th'+(c?' colspan='+c:'')+(r?' rowspan='+r:'')+'>'+t+'</th>';
+    const y = +$('byear').value, fy = +$('bmonth').value >= 7 ? y+'-'+(y+1) : (y-1)+'-'+y;
+    const widths = [46,48,44,290,48,44,112,26,26,32,34,34,34,34,28,32,100,42];
+    box.innerHTML = '<div class="ttl"><b>FORM T.R. 20<br>TRAVELLING ALLOWANCE BILL<br>(Government Servants of BPS-16 &amp; above)</b></div>'
+      + '<table class="top"><tr><td style="width:26%"><b>DISTRICT: LAYYAH<br>HEADQUARTERS: LAYYAH</b></td>'
+      + '<td style="width:24%">NAME: <b id="bn"></b><br>DESIGNATION: <b id="bd"></b><br>PAY: Rs. <span contenteditable></span><br>BPS: <b id="bb"></b></td>'
+      + '<td style="width:28%">Classification :- <b>Travel &amp; Transportation</b><br>Major Object :- A0 3800- Transportation<br>Minor Object :- A0 3805- Travelling Allowance<br>Detailed Object :-</td>'
+      + '<td>Month: <b id="bm"></b><br>Voucher No. <span contenteditable></span><br>of list of Payment<br>for '+fy+'</td></tr></table>'
+      + '<table class="ta"><colgroup>'+widths.map(w => '<col style="width:'+w+'px">').join('')+'</colgroup><thead><tr>'
+      + th('PARTICULARS OF JOURNEYS AND HALTS',6)+th('KIND OF JOURNEY i.e. BY RAIL, AIR, OR ROAD.',0,3)+th('RAILWAY OR AIR JOURNEY FARE.',3)+th('DISTANCE IN KILOMETERS TRAVELLED BY ROAD.',3)+th('NO. OF DAYS FOR WHICH D.A. IS CLAIMED',0,3)+th('ACTUAL EXPENSES',2)+th('PURPOSE OF JOURNEY OR HALT',0,3)+th('REMARKS',0,3)+'</tr><tr>'
+      + th('DEPARTURE',3)+th('ARRIVAL',3)+th('CLASS',0,2)+th('NO. OF FARES',0,2)+th('AMOUNT',0,2)+th('BY TAKING SINGLE SEAT',0,2)+th('BY ENGAGING FULL CONV.',0,2)+th('FOR WHICH D.A. IS ADMIS:',0,2)+th('UNIT',0,2)+th('AMOUNT',0,2)+'</tr><tr>'
+      + ['STATION','DATE','HOUR','STATION','DATE','HOUR'].map(t => th(t)).join('')+'</tr><tr>'
+      + Array.from({length:18},(_,i) => th(i+1)).join('')+'</tr></thead><tbody></tbody></table>';
+    $('bn').textContent = lists.me.name; $('bd').textContent = lists.me.sign; $('bb').textContent = lists.me.bps; $('bm').textContent = MONTHS[$('bmonth').value-1].toUpperCase()+' '+$('byear').value;
+    const tb = box.querySelector('.ta tbody');
+    data.forEach(v => billRows(v).forEach(r => {
+      const tr = tb.insertRow();
+      r.forEach((x,i) => {
+        if (i === 16 && r.skip) return;
+        const td = tr.insertCell(); td.textContent = x;
+        if ([0,3,16,17].includes(i)) td.className = 'w';
+        if (i === 16 && r.span) td.rowSpan = r.span;
+      });
+    }));
+    box.appendChild(page2(data));
+  }).getVisits(key);
+}
+function boot() {
+  $('login').classList.add('hide'); $('app').classList.remove('hide');
+  document.querySelector('nav button').click();
+  google.script.run.withFailureHandler(fail).withSuccessHandler(d => { lists = d; $('who').textContent = d.me.name; }).getLists();
+}
+$('lbtn').onclick = () => {
+  $('lmsg').textContent = 'Signing in...';
+  call('login', [$('lu').value, $('lp').value]).then(d => {
+    token = d.token; sessionStorage.setItem('tok', token); $('lp').value = ''; $('lmsg').textContent = ''; boot();
+  }).catch(e => $('lmsg').textContent = e.message);
+};
+$('lp').onkeydown = e => { if (e.key === 'Enter') $('lbtn').onclick(); };
+$('logout').onclick = () => { showLogin(); location.reload(); };
+if (token) boot();
+</script>
+</body></html>
