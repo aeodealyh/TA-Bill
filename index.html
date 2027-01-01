@@ -25,16 +25,27 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6p
 .top{font-size:9px}.top td{border:0;text-align:left;vertical-align:top;padding:2px 4px}.top{border:2px solid #000;border-bottom:0;margin-top:6px}
 .ttl{text-align:center;font-size:11px}.ln{display:inline-block;border-bottom:1px solid #000;min-width:90px;height:11px}
 .p2{display:grid;grid-template-columns:1fr 1fr;gap:28px;font-size:10px;line-height:1.5}.p2 p{margin:6px 0}.bill .p2 table{width:100%;font-size:10px}.p2 td,.p2 th{border:1px solid #000;font-size:10px;text-align:left}.p2 td.r{text-align:right}
+@page tr56{size:A4 portrait;margin:8mm}
+#dbill.bill{page:tr56}
+.tr56 thead tr:nth-child(1){height:24px}.tr56 thead tr:nth-child(2){height:18px}.tr56 thead tr:nth-child(3){height:40px}.tr56 thead tr:nth-child(4){height:14px}.tr56 td{height:20px}
+.cv1{font-size:12px;line-height:2;max-width:720px}
 @page bill{size:A4 landscape;margin:8mm}
 @media print{header,nav,.no-print{display:none}body{background:#fff}main,section{padding:0;max-width:none}}
 </style></head><body>
 <div id="login" style="max-width:340px;margin:60px auto;background:#fff;padding:20px;border-radius:8px">
   <h2 style="margin-top:0;color:#14532d">Visit &amp; TA Dashboard</h2>
-  <label>Username</label><input id="lu" autocomplete="username" autocapitalize="none">
+  <label>Username (Personal Number)</label><input id="lu" autocomplete="username" autocapitalize="none">
   <label>Password</label><input id="lp" type="password" autocomplete="current-password">
   <button class="act" id="lbtn">Login</button> <div id="lmsg" style="color:#b00020;margin-top:10px"></div>
 </div>
-<div id="app" class="hide"><header>Visit &amp; TA Dashboard <button id="logout" style="float:right;padding:4px 10px">Logout</button><span id="who" style="float:right;font-size:13px;margin:4px 10px"></span></header>
+<div id="app" class="hide"><header>Visit &amp; TA Dashboard <button id="logout" style="float:right;padding:4px 10px">Logout</button><button id="pwbtn" style="float:right;padding:4px 10px;margin-right:8px">Change Password</button><span id="who" style="float:right;font-size:13px;margin:4px 10px"></span></header>
+<div id="pwbox" class="hide no-print" style="max-width:850px;margin:12px auto 0;background:#fff;padding:16px;border-radius:8px">
+  <b>Change Password</b>
+  <label>Current password</label><input id="pw0" type="password" autocomplete="current-password">
+  <label>New password (at least 8 characters)</label><input id="pw1" type="password" autocomplete="new-password">
+  <label>Repeat new password</label><input id="pw2" type="password" autocomplete="new-password">
+  <button class="act" id="pwsave">Save Password</button> <span id="pwmsg"></span>
+</div>
 <main>
 <nav></nav>
 
@@ -78,7 +89,14 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6p
   </div>
   <div id="bill" class="bill"></div>
 </section>
-<section id="s3">TA Bill Driver: coming soon.</section>
+<section id="s3">
+  <div class="no-print">
+    <label>Select Month</label><select id="dmonth"></select>
+    <label>Year</label><select id="dyear"></select>
+    <button class="act" onclick="print()">Print / Save PDF</button>
+  </div>
+  <div id="dbill" class="bill"></div>
+</section>
 <section id="s4">
   <div class="no-print">
     <label>Select Month</label><select id="lmonth"></select>
@@ -90,7 +108,7 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6p
 </main></div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbxFW_icx9qHFkBsuSw3qxMFdolT42LODTYmFN0LUCZkkcKUHbp5K1VSzAe7BDSWXWkT/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbw7in2WYd0DJP0OLQ7-PiQJtLnnDUO5IYTm3ZouejgU6Pn5k0GcROET1HBJ-r-5FIcu/exec';
 let token = sessionStorage.getItem('tok') || '';
 function call(fn, args) {
   return fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args, token }) }).then(r => r.json()).then(j => {
@@ -120,6 +138,7 @@ TABS.forEach((t,i) => {
     b.classList.add('on'); $('s'+i).classList.add('on');
     if (i === 1) loadPlan();
     if (i === 2) loadBill();
+    if (i === 3) loadDriver();
     if (i === 4) loadLog();
   };
   document.querySelector('nav').appendChild(b);
@@ -145,6 +164,10 @@ MONTHS.forEach((m,i) => $('lmonth').add(new Option(m, pad(i+1))));
 for (let y = now.getFullYear(); y >= now.getFullYear()-3; y--) $('lyear').add(new Option(y));
 $('lmonth').value = pad(now.getMonth()+1);
 $('lmonth').onchange = $('lyear').onchange = () => loadLog();
+MONTHS.forEach((m,i) => $('dmonth').add(new Option(m, pad(i+1))));
+for (let y = now.getFullYear(); y >= now.getFullYear()-3; y--) $('dyear').add(new Option(y));
+$('dmonth').value = pad(now.getMonth()+1);
+$('dmonth').onchange = $('dyear').onchange = () => loadDriver();
 
 function chips() {
   $('chips').innerHTML = '';
@@ -327,6 +350,86 @@ function page2(data) {
     + '<div style="margin-top:20px">Assistant Accountant General<br>Auditor/Superintendent<br>Assistant Accounts Officer<br>District Account/Treasury Officer</div></div></div>';
   return d;
 }
+function driverRows(it) {
+  const v = it.v, dr = lists.driverRates, km = it.km;
+  const dist = (km !== null && km !== undefined ? km + ' km by ' : '') + 'Govt. Vehicle';
+  const mk = (fd,ft,td,tt,route) => ['','',fd ? dmy(fd) : '',ft,td ? dmy(td) : '',tt,route,'','','','','','','','','','','',''];
+  const da = (r, rate, amt, acc) => { r[11] = money(rate*100); r[12] = money(amt); if (acc) r[14] = money(acc); r[16] = money(amt + (acc || 0)); r._amt = amt + (acc || 0); };
+  if (v.type === 'Local') {
+    const r = mk(v.date,v.dep,v.date,v.arr,'Layyah to '+v.places);
+    r[7] = dist; da(r, dr.ordinary, Math.round(dr.ordinary*50)); r[17] = v.purpose; r[18] = '1/2 D.A.';
+    return [r];
+  }
+  const sp = isSpecial({places: v.places}), rate = sp ? dr.special : dr.ordinary, n = daysOf(v), nights = parseInt(v.nights) || 0;
+  const r1 = mk(v.date,v.dep,v.date,v.arr,'Layyah to '+v.places), r2 = mk(addDays(v.date,1),'08:00 AM',v.rdate,'04:00 PM',v.places+' to '+v.pv),
+        r3 = mk(v.rdate,v.rdep,v.adate,v.aarr,v.places+' to Layyah');
+  r1[7] = dist; r1[17] = v.purpose;
+  da(r2, rate, n*rate*100, nights*2*rate*100);
+  r2[18] = n+' day(s) D.A.'+(nights ? ' + '+nights+' night(s) x 2 accommodation' : '')+' at '+(sp ? 'special' : 'ordinary')+' rate';
+  r1.span = {0:3, 17:3}; r2.skip = r3.skip = [0,17];
+  return [r1,r2,r3];
+}
+function loadDriver() {
+  const key = $('dyear').value+'-'+$('dmonth').value, box = $('dbill'), dv = lists.me.driver;
+  if (!dv) return box.textContent = 'No driver is recorded against your name in the List of Officers sheet.';
+  if (!lists.driverRates) return box.textContent = "No DA rate found for the driver's BPS in the Rate of DA sheet.";
+  box.textContent = 'Loading...';
+  google.script.run.withFailureHandler(e => box.textContent = e.message).withSuccessHandler(data => {
+    if (key !== $('dyear').value+'-'+$('dmonth').value) return;
+    if (!data.length) return box.textContent = 'No Govt. Vehicle visits saved for this month, so there is nothing to claim for the driver.';
+    const th = (t,c,r) => '<th'+(c?' colspan='+c:'')+(r?' rowspan='+r:'')+'>'+t+'</th>';
+    const y = +$('dyear').value, m = +$('dmonth').value, fy = m >= 7 ? y+'-'+(y+1) : (y-1)+'-'+y, last = new Date(y, m, 0).getDate();
+    let rows = [], sl = 0, total = 0;
+    data.forEach(it => { const rs = driverRows(it); sl++; rs[0][0] = sl; rows = rows.concat(rs); });
+    rows.forEach((r,i) => { if (i === 0) r.span = Object.assign(r.span || {}, {1: rows.length}); else r.skip = (r.skip || []).concat(1); total += r._amt || 0; });
+    while (rows.length < 24) rows.push(Array(19).fill(''));
+    const rs = Math.floor(total/100), ps = total % 100, inWords = 'Rupees '+words(rs)+(ps ? ' and '+words(ps)+' Paisa' : '')+' Only';
+    const wL = [24,110,56,46,56,46,362], wR = [70,40,44,50,40,46,46,64,50,54,118,80];
+    const tbl = (w, head) => '<table class="ta tr56" style="width:'+w.reduce((a,b) => a+b)+'px"><colgroup>'+w.map(x => '<col style="width:'+x+'px">').join('')+'</colgroup><thead>'+head+'</thead><tbody></tbody></table>';
+    const title = '<div style="text-align:right;font-size:10px"><b>FORM No. T.R. 56</b></div><div class="ttl" style="margin-bottom:4px"><b>TRAVELLING ALLOWANCE OF NON-GAZETTED ESTABLISHMENT</b></div>';
+    const headL = '<tr>'+th('Sl. No.',0,3)+th('Name, Designation, Scale of pay, actual pay &amp; Headquarters',0,3)+th('Dates &amp; Hours of journey &amp; Halt',4)+th('Route (Places)',0,3)+'</tr><tr>'+th('From',2)+th('To',2)+'</tr><tr>'+th('Date')+th('Time')+th('Date')+th('Time')+'</tr><tr>'+th(1)+th(2)+th(3,4)+th(4)+'</tr>';
+    const headR = '<tr>'+th('Distance &amp; Mode of conveyance used',0,3)+th('Single fare by class (Rs)',0,3)+th('Mileage - Incidental Expenses Rail/Air journey (Rs)',0,3)+th('Allowance Mileage Allowance for road journey',0,3)+th('D.A. for Halts',2)+th('Actual Expenses',0,3)+th('Accommodation Charges',0,3)+th('T.A. Advance drawn of excess T.A. Adjusted',0,3)+th('Net Amount',0,3)+th('Purpose of journey',0,3)+th('Remarks',0,3)+'</tr><tr>'+th('Rate',0,2)+th('Amount',0,2)+'</tr><tr></tr><tr>'+th(5)+th(6)+th(7)+th('7a')+th(8,2)+th(9)+th(10)+th(11)+th(12)+th(13)+th(14)+'</tr>';
+    const ln = w => '<span class="ln" style="min-width:'+w+'px"></span>';
+    const cert = ['that bill is prepared only after observing the relevant rules and orders in force','that the amount in this bill has not been drawn previously','that the TA claims drawn for the prev. month have been disbursed to the proper persons, acquittance obtained &amp; kept in my office','that the limit of TA ceiling per quarter for the incumbents whose TA is claimed in this bill has not been exceeded','that no TA is claimed in any case for days of casual leave, or sundays or authorised holidays not actually spent on duty','that for the railway journeys included in this bill, the Government servant concerned travelled by the class for which TA is claimed'];
+    box.innerHTML =
+      // page 1: bill particulars
+      '<div class="cv1"><div style="text-align:center"><b>FORM TR 56</b> &nbsp;&nbsp; (Final bill)<br>See Rule 178 of KTC Vol I<br><b>TRAVELLING ALLOWANCE BILL FOR NON GAZETTED ESTABLISHMENT</b></div>'
+      + '<p><b>Name of Treasury:</b> '+ln(200)+'<br>Computer Sequence No./Token No. '+ln(100)+' &nbsp; Date: '+ln(90)+'<br>Scroll No. '+ln(100)+' &nbsp; Voucher No. '+ln(100)+' of I/II LOP</p>'
+      + '<p>Dept Code: '+ln(80)+' &nbsp; (DDO) <b>'+esc(lists.me.ddo)+'</b><br>Name of Office: <b>Office of the '+esc(lists.me.sign)+'</b><br>Bill No: '+ln(120)+'</p>'
+      + '<p><b>Head of account:</b> '+ln(150)+'<br>Plan(P)/Non Plan(N) '+ln(40)+' &nbsp; Voted (V)/Charged (C) '+ln(40)+' &nbsp; CPS/CSS Ratio '+ln(50)+'</p>'
+      + '<p>Period of claim (From) <b>01-'+pad(m)+'-'+y+'</b> &nbsp; (To) <b>'+last+'-'+pad(m)+'-'+y+'</b><br>Memorandum of Expenditure Rs '+ln(110)+'<br>Budget grant for '+fy+' (Year) Rs. '+ln(110)+'<br>Expenditure excluding this bill Rs. '+ln(110)+'<br>Expenditure including this bill Rs. '+ln(110)+'<br>Balance Rs. '+ln(110)+'</p>'
+      + '<p>Passed for Rs. <b>'+money(total)+'</b>/-<br>('+inWords+')</p><p>Place: Layyah<br>Date: '+ln(110)+'<br><span style="margin-left:420px"><b>Signature of Head of office</b></span></p></div>'
+      // page 2: left half of the bill
+      + '<div class="pg2">'+title+tbl(wL, headL)+'<div id="fl"></div></div>'
+      // page 3: right half of the bill
+      + '<div class="pg2">'+title+tbl(wR, headR)+'<div id="fr"></div></div>'
+      // page 4: certificates
+      + '<div class="pg2 cv1"><p style="text-align:center"><b>CERTIFICATES</b></p><p>Certified:<br>'+cert.map((t,i) => (i+1)+'. '+t).join('<br>')+'</p>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 30px"><div>Place: Layyah<br>Date: '+ln(100)+'</div><div>Signature '+ln(150)+'<br>Name &amp; Designation of the Drawing officer:<br><b>'+esc(lists.me.name)+', '+esc(lists.me.sign)+'</b></div>'
+      + '<div style="margin-top:12px"><u>(In case of bill requires counter signature)</u><br>Countersigned for Rs. '+ln(80)+'/-<br>(Rupees '+ln(200)+' Only)<br><br>Seal<br>Signature of the countersigning authority with Name &amp; Designation<br>Place: '+ln(80)+' Date: '+ln(80)+'</div>'
+      + '<div style="margin-top:12px"><u>Space for endorsement</u><br>Contents Received<br>Please pay to Sri/Smt. '+ln(150)+'<br>of this office whose signature is attested below<br><br>Signature of the Messenger '+ln(80)+'<br>Signature of the drawing officer '+ln(80)+'</div></div>'
+      + '<p style="text-align:center;margin-top:18px"><u>For Treasury use</u></p><p style="margin:0">Pay Rs. '+ln(100)+' (Rupees '+ln(280)+' only)<br>in cash/Cheque Rs. '+ln(100)+' (Rupees '+ln(280)+' only)<br>by RBR &amp; Rs. '+ln(100)+' (Rupees '+ln(280)+' only)<br>By TC. &nbsp; POC No '+ln(200)+' Date '+ln(90)+'</p>'
+      + '<div style="display:flex;justify-content:space-between;margin-top:22px"><span>Accountant</span><span>Treasury Officer</span></div>'
+      + '<div style="margin-top:14px">Received Pay Order Cheque &nbsp;&nbsp;&nbsp;&nbsp; Pay Order Cheque issued by :<br>Signature of the recipient</div></div>';
+    const tbs = box.querySelectorAll('tbody'), tbL = tbs[0], tbR = tbs[1];
+    rows.forEach(r => {
+      const a = tbL.insertRow(), b = tbR.insertRow();
+      r.forEach((x,i) => {
+        if (r.skip && r.skip.includes(i)) return;
+        const td = (i < 7 ? a : b).insertCell();
+        if (i === 1 && x === '' && r.span && r.span[1]) td.innerHTML = '<b>'+esc(dv.name)+'</b><br>'+esc(dv.desig)+'<br>BPS-'+esc(dv.bps)+'<br>Pay: Rs. <span contenteditable style="min-width:40px;border-bottom:1px solid #000;display:inline-block"></span><br>H.Q.: Layyah';
+        else td.textContent = x;
+        if ([1,6,7,17,18].includes(i)) td.className = 'w';
+        if (r.span && r.span[i]) td.rowSpan = r.span[i];
+      });
+    });
+    const g = tbL.insertRow(); g.style.fontWeight = 'bold'; g.insertCell(); g.insertCell().textContent = 'GRAND TOTAL'; g.insertCell().colSpan = 5;
+    const g2 = tbR.insertRow(); g2.style.fontWeight = 'bold'; g2.insertCell().colSpan = 9; g2.insertCell().textContent = money(total); g2.insertCell().colSpan = 2;
+    $('fl').innerHTML = '<div style="display:flex;gap:30px;font-size:11px;margin-top:8px"><div>Place: Layyah<br>Date: '+ln(90)+'</div><div style="padding-top:14px"><b>'+inWords+'</b></div></div>';
+    $('fr').innerHTML = '<div style="text-align:right;font-size:11px;margin-top:28px"><b>Head of office</b><br>'+esc(lists.me.name)+'<br>'+esc(lists.me.sign)+'</div>';
+    for (let i = 0; i < tbL.rows.length; i++) { const hh = Math.max(tbL.rows[i].offsetHeight, tbR.rows[i].offsetHeight); if (hh) tbL.rows[i].style.height = tbR.rows[i].style.height = hh+'px'; }
+  }).getLogBook(key);
+}
 function loadLog() {
   const key = $('lyear').value+'-'+$('lmonth').value, box = $('log');
   box.textContent = 'Loading...';
@@ -401,9 +504,18 @@ $('lbtn').onclick = () => {
   $('lmsg').textContent = 'Signing in...';
   call('login', [$('lu').value, $('lp').value]).then(d => {
     token = d.token; sessionStorage.setItem('tok', token); $('lp').value = ''; $('lmsg').textContent = ''; boot();
+    if (d.mustChange) { $('pwbox').classList.remove('hide'); $('pwmsg').textContent = 'You are using the default password. Please set your own password now.'; }
   }).catch(e => $('lmsg').textContent = e.message);
 };
 $('lp').onkeydown = e => { if (e.key === 'Enter') $('lbtn').onclick(); };
+$('pwbtn').onclick = () => $('pwbox').classList.toggle('hide');
+$('pwsave').onclick = () => {
+  const a = $('pw0').value, b = $('pw1').value, m = $('pwmsg');
+  if (b.length < 8) return m.textContent = 'New password must be at least 8 characters';
+  if (b !== $('pw2').value) return m.textContent = 'New passwords do not match';
+  m.textContent = 'Saving...';
+  google.script.run.withFailureHandler(e => m.textContent = e.message).withSuccessHandler(r => { m.textContent = r; ['pw0','pw1','pw2'].forEach(k => $(k).value = ''); }).changePassword(a, b);
+};
 $('logout').onclick = () => { showLogin(); location.reload(); };
 if (token) boot();
 </script>
