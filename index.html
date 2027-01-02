@@ -93,8 +93,10 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6p
 
 <section id="s2">
   <div class="no-print">
-    <label>Select Month</label><select id="bmonth"></select>
-    <label>Year</label><select id="byear"></select>
+    <label>From Month</label><select id="bmonth"></select>
+    <label>From Year</label><select id="byear"></select>
+    <label>To Month</label><select id="tmonth"></select>
+    <label>To Year</label><select id="tyear"></select>
     <button class="act" onclick="print()">Print / Save PDF</button>
   </div>
   <div id="bill" class="bill"></div>
@@ -118,7 +120,7 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6p
 </main></div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbzNTSUKyPTuKmjKUw7ZqEefANY49sRO2bm68HcswYx-Qt1kov2h0ygJXl_-O1_YPvMz/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyiPIZzQyubDswKgbmRawSqG4qzu-k0hnJN0QPR74VHqPhrl6sXAUN2Rg-KrRFl7-3S/exec';
 let token = sessionStorage.getItem('tok') || '';
 function call(fn, args) {
   return fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args, token }) }).then(r => r.json()).then(j => {
@@ -169,7 +171,13 @@ $('month').onchange = $('year').onchange = loadPlan;
 MONTHS.forEach((m,i) => $('bmonth').add(new Option(m, pad(i+1))));
 for (let y = now.getFullYear(); y >= now.getFullYear()-3; y--) $('byear').add(new Option(y));
 $('bmonth').value = pad(now.getMonth()+1);
-$('bmonth').onchange = $('byear').onchange = () => loadBill();
+MONTHS.forEach((m,i) => $('tmonth').add(new Option(m, pad(i+1))));
+for (let y = now.getFullYear(); y >= now.getFullYear()-3; y--) $('tyear').add(new Option(y));
+$('tmonth').value = pad(now.getMonth()+1);
+const bFrom = () => $('byear').value+'-'+$('bmonth').value, bTo = () => $('tyear').value+'-'+$('tmonth').value;
+// choosing a start month later than the end month moves the end month with it
+$('bmonth').onchange = $('byear').onchange = () => { if (bTo() < bFrom()) { $('tyear').value = $('byear').value; $('tmonth').value = $('bmonth').value; } loadBill(); };
+$('tmonth').onchange = $('tyear').onchange = () => loadBill();
 MONTHS.forEach((m,i) => $('lmonth').add(new Option(m, pad(i+1))));
 for (let y = now.getFullYear(); y >= now.getFullYear()-3; y--) $('lyear').add(new Option(y));
 $('lmonth').value = pad(now.getMonth()+1);
@@ -342,7 +350,7 @@ function page2(data) {
     'Journey performed beyond Pakistan should be indicated separately, and the distance travelled should be stated in each case.',
     "A travelling allowance bill may, if desired, be enfaced for payment to a Banker or Agent and submitted for collection through such Banker or Agent, this will obviate the necessity of the Government servant's attendance in person or by messenger, as payment may then be made direct to the Banker or Agent."];
   const d = document.createElement('div'); d.className = 'pg2 p2';
-  d.innerHTML = '<div><div style="margin-bottom:8px"><b>DDO Code:</b> '+esc(lists.me.ddo)+' &nbsp; <b>Personal #:</b> '+esc(lists.me.personal)+' &nbsp; <b>Vendor #:</b> '+esc(lists.me.vendor)+'</div><div style="text-align:center">FORM TR 20 (contd.)</div>'
+  d.innerHTML = '<div><div style="margin-bottom:10px;font-size:14px;font-weight:bold"><b>DDO Code:</b> '+esc(lists.me.ddo)+' &nbsp; <b>Personal #:</b> '+esc(lists.me.personal)+' &nbsp; <b>Vendor #:</b> '+esc(lists.me.vendor)+'</div><div style="text-align:center">FORM TR 20 (contd.)</div>'
     + '<p><b>Accommodation charges</b></p><table>' + rows.map(r => '<tr><td>'+r[0]+'</td><td class="r" style="width:80px">'+money(r[1])+'</td></tr>').join('') + '</table>'
     + '<p>Travelling expense</p><p>Conveyance charges @ Rs:5/= per Km</p>'
     + '<p>Days for which S.D.A. is claimed @ '+ln(40)+' days<br>Days for which O.D.A. is claimed @ '+ln(40)+' days</p>'
@@ -475,13 +483,15 @@ function loadLog() {
   }).getLogBook(key);
 }
 function loadBill() {
-  const key = $('byear').value+'-'+$('bmonth').value, box = $('bill');
+  const key = bFrom(), keyTo = bTo(), box = $('bill');
+  if (keyTo < key) return box.textContent = 'The end month is before the start month.';
   box.textContent = 'Loading...';
   google.script.run.withFailureHandler(e => box.textContent = e.message).withSuccessHandler(data => {
-    if (key !== $('byear').value+'-'+$('bmonth').value) return;
+    if (key !== bFrom() || keyTo !== bTo()) return;
     if (!data.length) return box.textContent = 'No visits saved for this month.';
     const th = (t,c,r) => '<th'+(c?' colspan='+c:'')+(r?' rowspan='+r:'')+'>'+t+'</th>';
-    const y = +$('byear').value, fy = +$('bmonth').value >= 7 ? y+'-'+(y+1) : (y-1)+'-'+y;
+    const fyOf = (yy, mm) => mm >= 7 ? yy+'-'+(yy+1) : (yy-1)+'-'+yy;
+    const f1 = fyOf(+$('byear').value, +$('bmonth').value), f2 = fyOf(+$('tyear').value, +$('tmonth').value), fy = f1 === f2 ? f1 : f1+' to '+f2;
     const widths = [46,48,44,290,48,44,112,26,26,32,34,34,34,34,28,32,100,42];
     box.innerHTML = '<div class="ttl"><b>FORM T.R. 20<br>TRAVELLING ALLOWANCE BILL<br>(Government Servants of BPS-16 &amp; above)</b></div>'
       + '<table class="top"><tr><td style="width:26%"><b>DISTRICT: LAYYAH<br>HEADQUARTERS: LAYYAH</b></td>'
@@ -493,7 +503,7 @@ function loadBill() {
       + th('DEPARTURE',3)+th('ARRIVAL',3)+th('CLASS',0,2)+th('NO. OF FARES',0,2)+th('AMOUNT',0,2)+th('BY TAKING SINGLE SEAT',0,2)+th('BY ENGAGING FULL CONV.',0,2)+th('FOR WHICH D.A. IS ADMIS:',0,2)+th('UNIT',0,2)+th('AMOUNT',0,2)+'</tr><tr>'
       + ['STATION','DATE','HOUR','STATION','DATE','HOUR'].map(t => th(t)).join('')+'</tr><tr>'
       + Array.from({length:18},(_,i) => th(i+1)).join('')+'</tr></thead><tbody></tbody></table>';
-    $('bn').textContent = lists.me.name; $('bd').textContent = lists.me.sign; $('bb').textContent = lists.me.bps; $('bm').textContent = MONTHS[$('bmonth').value-1].toUpperCase()+' '+$('byear').value;
+    $('bn').textContent = lists.me.name; $('bd').textContent = lists.me.sign; $('bb').textContent = lists.me.bps; $('bm').textContent = MONTHS[$('bmonth').value-1].toUpperCase()+' '+$('byear').value + (keyTo === key ? '' : ' TO '+MONTHS[$('tmonth').value-1].toUpperCase()+' '+$('tyear').value);
     const tb = box.querySelector('.ta tbody');
     data.forEach(v => billRows(v).forEach(r => {
       const tr = tb.insertRow();
@@ -508,7 +518,7 @@ function loadBill() {
     const det = document.createElement('div'); det.className = 'pg2';
     while (box.firstChild) det.appendChild(box.firstChild);
     box.appendChild(sum); box.appendChild(det);
-  }).getVisits(key);
+  }).getVisits(key, keyTo);
 }
 function boot() {
   $('login').classList.add('hide'); $('app').classList.remove('hide');
