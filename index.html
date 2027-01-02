@@ -29,6 +29,10 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6p
 #dbill.bill{page:tr56}
 .tr56 thead tr:nth-child(1){height:24px}.tr56 thead tr:nth-child(2){height:18px}.tr56 thead tr:nth-child(3){height:40px}.tr56 thead tr:nth-child(4){height:14px}.tr56 td{height:20px}
 .cv1{font-size:12px;line-height:2;max-width:720px}
+@page tour{size:A4 portrait;margin:15mm 12mm}
+#plan{page:tour}#plan table{table-layout:fixed}#plan th:nth-child(1){width:9%}#plan th:nth-child(2){width:15%}#plan th:nth-child(3){width:38%}#plan th:nth-child(4){width:38%}
+@page logbook{size:A4 landscape;margin:10mm 8mm 10mm 20mm}
+#log.bill{page:logbook}
 @page bill{size:A4 landscape;margin:8mm}
 @media print{header,nav,.no-print{display:none}body{background:#fff}main,section{padding:0;max-width:none}}
 </style></head><body>
@@ -61,6 +65,12 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6p
   <div id="numBox" class="hide"><label id="numLabel"></label><input id="number" inputmode="decimal"></div>
   <div id="polBox" class="hide"><label>POL Purchase (in liters)</label><input id="pol" inputmode="decimal"></div>
   <label>Time of Arrival</label><select id="arr" class="time"></select>
+  <div id="stayBox" class="hide">
+    <label>Date (stayed from)</label><input type="date" id="sdate">
+    <label>Time (stayed from)</label><select id="stime" class="time"></select>
+    <label>Date (stayed to)</label><input type="date" id="edate">
+    <label>Time (stayed to)</label><select id="etime" class="time"></select>
+  </div>
   <div id="retBox" class="hide">
     <label>Date of Return</label><input type="date" id="rdate">
     <label>Time of Departure (return)</label><select id="rdep" class="time"></select>
@@ -108,7 +118,7 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6p
 </main></div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbydhhKB4LMtku8kzlYWYogAsi87mZ9iZzs7PFiQWPbUehuF3vAVr6uSObi6tNix6siE/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzNTSUKyPTuKmjKUw7ZqEefANY49sRO2bm68HcswYx-Qt1kov2h0ygJXl_-O1_YPvMz/exec';
 let token = sessionStorage.getItem('tok') || '';
 function call(fn, args) {
   return fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args, token }) }).then(r => r.json()).then(j => {
@@ -182,8 +192,8 @@ $('type').onchange = () => {
   const local = $('type').value === 'Local';
   $('placeBox').classList.toggle('hide', !$('type').value);
   const inter = $('type').value === 'Inter District';
-  $('interBox').classList.toggle('hide', !inter); $('retBox').classList.toggle('hide', !inter);
-  ['pv','rdate','rdep','adate','aarr','nights'].forEach(k => $(k).value = '');
+  $('interBox').classList.toggle('hide', !inter); $('retBox').classList.toggle('hide', !inter); $('stayBox').classList.toggle('hide', !inter);
+  ['pv','rdate','rdep','adate','aarr','nights','sdate','stime','edate','etime'].forEach(k => $(k).value = '');
   $('placeLabel').textContent = local ? 'School Name(s) (pick from list, or type a new name and press Enter)' : 'City (one only; pick from list or type any city and press Enter)';
 };
 function addPlace(n) {
@@ -229,7 +239,7 @@ function startEdit(row) {
     places = v.places; chips(); $('pv').value = v.pv;
     $('by').value = v.by; $('by').onchange(); $('number').value = v.number; $('pol').value = v.pol;
     $('arr').value = v.arr; $('purpose').value = v.purpose;
-    ['rdate','rdep','adate','aarr','nights'].forEach(k => $(k).value = v[k]);
+    ['rdate','rdep','adate','aarr','nights','sdate','stime','edate','etime'].forEach(k => $(k).value = v[k]);
     editRow = v.row; $('save').textContent = 'Update Visit'; $('cancel').classList.remove('hide');
     $('msg').textContent = 'Editing a saved visit';
   }).getVisit(row);
@@ -237,7 +247,7 @@ function startEdit(row) {
 const fail = e => { $('msg').textContent = e.message; $('save').disabled = false; };
 $('save').onclick = () => {
   const v = {places, row: editRow};
-  ['date','dep','type','by','number','pol','arr','purpose','pv','rdate','rdep','adate','aarr','nights'].forEach(k => v[k] = $(k).value);
+  ['date','dep','type','by','number','pol','arr','purpose','pv','rdate','rdep','adate','aarr','nights','sdate','stime','edate','etime'].forEach(k => v[k] = $(k).value);
   $('save').disabled = true; $('msg').textContent = 'Saving...';
   google.script.run.withFailureHandler(fail).withSuccessHandler(m => {
     if (editRow) $('date').value = today;
@@ -276,7 +286,9 @@ const dmy = d => d.split('-').reverse().join('-');
 const dayNum = d => Date.parse(d+'T00:00:00Z')/864e5;
 const addDays = (d,n) => new Date((dayNum(d)+n)*864e5).toISOString().slice(0,10);
 const isSpecial = v => lists.cities.some(c => c.toLowerCase() === String(v.places).trim().toLowerCase());
-const daysOf = v => Math.max(1, dayNum(v.rdate) - dayNum(v.date));
+// the halt (2nd row): the stay dates and times entered by the officer; older visits fall back to day after departure 8:00 AM to return date 4:00 PM
+const stay = v => ({ fd: v.sdate || addDays(v.date,1), ft: v.stime || '08:00 AM', td: v.edate || v.rdate, tt: v.etime || '04:00 PM' });
+const daysOf = v => { const s = stay(v); return Math.max(1, dayNum(s.td) - dayNum(s.fd) + 1); };
 function billRows(v) {
   const kind = 'Travelled by '+v.by, pt = v.by === 'Public Transport';
   const mk = (a,b,c,d,e,f,k) => [a,dmy(b),c,d,dmy(e),f,k,'','','','','','','','','','',''];
@@ -286,7 +298,7 @@ function billRows(v) {
     return [r];
   }
   const r1 = mk('Layyah',v.date,v.dep,v.places,v.date,v.arr,kind),
-        r2 = mk(v.places,addDays(v.date,1),'08:00 AM',v.pv,v.rdate,'04:00 PM',''),
+        r2 = mk(v.places,stay(v).fd,stay(v).ft,v.pv,stay(v).td,stay(v).tt,''),
         r3 = mk(v.places,v.rdate,v.rdep,'Layyah',v.adate,v.aarr,kind);
   r1[10] = r3[10] = pt ? v.dist : '';
   r2[13] = daysOf(v) + (isSpecial(v) ? ' S' : ' O');
@@ -361,7 +373,7 @@ function driverRows(it) {
     return [r];
   }
   const sp = isSpecial({places: v.places}), rate = sp ? dr.special : dr.ordinary, n = daysOf(v), nights = parseInt(v.nights) || 0;
-  const r1 = mk(v.date,v.dep,v.date,v.arr,'Layyah to '+v.places), r2 = mk(addDays(v.date,1),'08:00 AM',v.rdate,'04:00 PM',v.places+' to '+v.pv),
+  const r1 = mk(v.date,v.dep,v.date,v.arr,'Layyah to '+v.places), r2 = mk(stay(v).fd,stay(v).ft,stay(v).td,stay(v).tt,v.places+' to '+v.pv),
         r3 = mk(v.rdate,v.rdep,v.adate,v.aarr,v.places+' to Layyah');
   r1[7] = dist; r1[17] = v.purpose;
   da(r2, rate, n*rate*100, nights*2*rate*100);
@@ -492,7 +504,10 @@ function loadBill() {
         if (i === 16 && r.span) td.rowSpan = r.span;
       });
     }));
-    box.appendChild(page2(data));
+    const sum = page2(data); sum.classList.remove('pg2');
+    const det = document.createElement('div'); det.className = 'pg2';
+    while (box.firstChild) det.appendChild(box.firstChild);
+    box.appendChild(sum); box.appendChild(det);
   }).getVisits(key);
 }
 function boot() {
