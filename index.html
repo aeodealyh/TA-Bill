@@ -108,7 +108,7 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6p
 </main></div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbw7in2WYd0DJP0OLQ7-PiQJtLnnDUO5IYTm3ZouejgU6Pn5k0GcROET1HBJ-r-5FIcu/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbydhhKB4LMtku8kzlYWYogAsi87mZ9iZzs7PFiQWPbUehuF3vAVr6uSObi6tNix6siE/exec';
 let token = sessionStorage.getItem('tok') || '';
 function call(fn, args) {
   return fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args, token }) }).then(r => r.json()).then(j => {
@@ -426,7 +426,7 @@ function loadDriver() {
     const g = tbL.insertRow(); g.style.fontWeight = 'bold'; g.insertCell(); g.insertCell().textContent = 'GRAND TOTAL'; g.insertCell().colSpan = 5;
     const g2 = tbR.insertRow(); g2.style.fontWeight = 'bold'; g2.insertCell().colSpan = 9; g2.insertCell().textContent = money(total); g2.insertCell().colSpan = 2;
     $('fl').innerHTML = '<div style="display:flex;gap:30px;font-size:11px;margin-top:8px"><div>Place: Layyah<br>Date: '+ln(90)+'</div><div style="padding-top:14px"><b>'+inWords+'</b></div></div>';
-    $('fr').innerHTML = '<div style="text-align:right;font-size:11px;margin-top:28px"><b>Head of office</b><br>'+esc(lists.me.name)+'<br>'+esc(lists.me.sign)+'</div>';
+    $('fr').innerHTML = '<div style="width:700px;text-align:right;font-size:11px;margin-top:28px"><b>Head of office</b><br>'+esc(lists.me.name)+'<br>'+esc(lists.me.sign)+'</div>';
     for (let i = 0; i < tbL.rows.length; i++) { const hh = Math.max(tbL.rows[i].offsetHeight, tbR.rows[i].offsetHeight); if (hh) tbL.rows[i].style.height = tbR.rows[i].style.height = hh+'px'; }
   }).getLogBook(key);
 }
